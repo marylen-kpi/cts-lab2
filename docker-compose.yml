@@ -1,0 +1,66 @@
+services:
+  coordinator:
+    build: .
+    container_name: kv-coordinator
+    ports:
+      - "8000:8000"
+    environment:
+      SHARDING_MODE: ${SHARDING_MODE:-consistent}
+      VIRTUAL_NODES: ${VIRTUAL_NODES:-150}
+      COORDINATOR_DB_PATH: /data/coordinator.db
+    volumes:
+      - coordinator_data:/data
+    command: ["uvicorn", "--factory", "app.coordinator:create_coordinator_app", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+
+  shard-1:
+    build: .
+    container_name: kv-shard-1
+    environment:
+      SHARD_ID: shard-1
+      COORDINATOR_URL: http://coordinator:8000
+      SHARD_ADVERTISE_URL: http://shard-1:8001
+      SHARD_DB_PATH: /data/shard.db
+    volumes:
+      - shard1_data:/data
+    command: ["uvicorn", "--factory", "app.shard:create_shard_app", "--host", "0.0.0.0", "--port", "8001"]
+    depends_on:
+      - coordinator
+    restart: unless-stopped
+
+  shard-2:
+    build: .
+    container_name: kv-shard-2
+    environment:
+      SHARD_ID: shard-2
+      COORDINATOR_URL: http://coordinator:8000
+      SHARD_ADVERTISE_URL: http://shard-2:8001
+      SHARD_DB_PATH: /data/shard.db
+    volumes:
+      - shard2_data:/data
+    command: ["uvicorn", "--factory", "app.shard:create_shard_app", "--host", "0.0.0.0", "--port", "8001"]
+    depends_on:
+      - coordinator
+    restart: unless-stopped
+
+  shard-3:
+    build: .
+    container_name: kv-shard-3
+    profiles: ["scale"]
+    environment:
+      SHARD_ID: shard-3
+      COORDINATOR_URL: http://coordinator:8000
+      SHARD_ADVERTISE_URL: http://shard-3:8001
+      SHARD_DB_PATH: /data/shard.db
+    volumes:
+      - shard3_data:/data
+    command: ["uvicorn", "--factory", "app.shard:create_shard_app", "--host", "0.0.0.0", "--port", "8001"]
+    depends_on:
+      - coordinator
+    restart: unless-stopped
+
+volumes:
+  coordinator_data:
+  shard1_data:
+  shard2_data:
+  shard3_data:

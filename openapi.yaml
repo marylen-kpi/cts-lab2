@@ -1,0 +1,645 @@
+openapi: 3.1.0
+info:
+  title: Sharded KV Coordinator API
+  description: Coordinator supporting table registration, CRUD, composite primary
+    keys, and modulo/consistent sharding.
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      tags:
+      - system
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Health Health Get
+  /shards/register:
+    post:
+      tags:
+      - shards
+      summary: Register Shard
+      operationId: register_shard_shards_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShardRegistration'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShardInfo'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /shards:
+    get:
+      tags:
+      - shards
+      summary: List Shards
+      operationId: list_shards_shards_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ShardInfo'
+                type: array
+                title: Response List Shards Shards Get
+  /tables:
+    get:
+      tags:
+      - tables
+      summary: List Tables
+      operationId: list_tables_tables_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TableInfo'
+                type: array
+                title: Response List Tables Tables Get
+    post:
+      tags:
+      - tables
+      summary: Create Table
+      operationId: create_table_tables_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TableCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableInfo'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /tables/{table}:
+    get:
+      tags:
+      - tables
+      summary: Get Table
+      operationId: get_table_tables__table__get
+      parameters:
+      - name: table
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Table
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableInfo'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /tables/{table}/items/exists:
+    get:
+      tags:
+      - items
+      summary: Exists Item
+      operationId: exists_item_tables__table__items_exists_get
+      parameters:
+      - name: table
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Table
+      - name: partition_key
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 256
+          title: Partition Key
+      - name: sort_key
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 256
+          - type: 'null'
+          title: Sort Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExistsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /tables/{table}/items:
+    head:
+      tags:
+      - items
+      summary: Head Item
+      operationId: head_item_tables__table__items_head
+      parameters:
+      - name: table
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Table
+      - name: partition_key
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 256
+          title: Partition Key
+      - name: sort_key
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 256
+          - type: 'null'
+          title: Sort Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - items
+      summary: Create Item
+      operationId: create_item_tables__table__items_post
+      parameters:
+      - name: table
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Table
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - items
+      summary: Read Item
+      operationId: read_item_tables__table__items_get
+      parameters:
+      - name: table
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Table
+      - name: partition_key
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 256
+          title: Partition Key
+      - name: sort_key
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 256
+          - type: 'null'
+          title: Sort Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - items
+      summary: Update Item
+      operationId: update_item_tables__table__items_put
+      parameters:
+      - name: table
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Table
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - items
+      summary: Delete Item
+      operationId: delete_item_tables__table__items_delete
+      parameters:
+      - name: table
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Table
+      - name: partition_key
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 256
+          title: Partition Key
+      - name: sort_key
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 256
+          - type: 'null'
+          title: Sort Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /tables/{table}/items/query:
+    get:
+      tags:
+      - items
+      summary: Query Partition
+      operationId: query_partition_tables__table__items_query_get
+      parameters:
+      - name: table
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Table
+      - name: partition_key
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 256
+          title: Partition Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    DeleteResponse:
+      properties:
+        deleted:
+          type: boolean
+          title: Deleted
+        shard_id:
+          type: string
+          title: Shard Id
+      type: object
+      required:
+      - deleted
+      - shard_id
+      title: DeleteResponse
+    ExistsResponse:
+      properties:
+        exists:
+          type: boolean
+          title: Exists
+        shard_id:
+          type: string
+          title: Shard Id
+      type: object
+      required:
+      - exists
+      - shard_id
+      title: ExistsResponse
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    ItemCreate:
+      properties:
+        partition_key:
+          type: string
+          maxLength: 256
+          minLength: 1
+          title: Partition Key
+        sort_key:
+          anyOf:
+          - type: string
+            maxLength: 256
+          - type: 'null'
+          title: Sort Key
+        value:
+          title: Value
+      type: object
+      required:
+      - partition_key
+      - value
+      title: ItemCreate
+    ItemResponse:
+      properties:
+        table:
+          type: string
+          title: Table
+        partition_key:
+          type: string
+          title: Partition Key
+        sort_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sort Key
+        value:
+          title: Value
+        shard_id:
+          type: string
+          title: Shard Id
+      type: object
+      required:
+      - table
+      - partition_key
+      - value
+      - shard_id
+      title: ItemResponse
+    ItemUpdate:
+      properties:
+        partition_key:
+          type: string
+          maxLength: 256
+          minLength: 1
+          title: Partition Key
+        sort_key:
+          anyOf:
+          - type: string
+            maxLength: 256
+          - type: 'null'
+          title: Sort Key
+        value:
+          title: Value
+      type: object
+      required:
+      - partition_key
+      - value
+      title: ItemUpdate
+    QueryItem:
+      properties:
+        sort_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sort Key
+        value:
+          title: Value
+      type: object
+      required:
+      - value
+      title: QueryItem
+    QueryResponse:
+      properties:
+        table:
+          type: string
+          title: Table
+        partition_key:
+          type: string
+          title: Partition Key
+        shard_id:
+          type: string
+          title: Shard Id
+        items:
+          items:
+            $ref: '#/components/schemas/QueryItem'
+          type: array
+          title: Items
+      type: object
+      required:
+      - table
+      - partition_key
+      - shard_id
+      - items
+      title: QueryResponse
+    ShardInfo:
+      properties:
+        shard_id:
+          type: string
+          title: Shard Id
+        url:
+          type: string
+          title: Url
+        virtual_nodes:
+          type: integer
+          title: Virtual Nodes
+      type: object
+      required:
+      - shard_id
+      - url
+      - virtual_nodes
+      title: ShardInfo
+    ShardRegistration:
+      properties:
+        shard_id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,64}$
+          title: Shard Id
+        url:
+          type: string
+          title: Url
+      type: object
+      required:
+      - shard_id
+      - url
+      title: ShardRegistration
+    TableCreate:
+      properties:
+        name:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,64}$
+          title: Name
+        partition_key_name:
+          type: string
+          maxLength: 64
+          minLength: 1
+          title: Partition Key Name
+        sort_key_name:
+          anyOf:
+          - type: string
+            maxLength: 64
+            minLength: 1
+          - type: 'null'
+          title: Sort Key Name
+        description:
+          type: string
+          maxLength: 256
+          title: Description
+          default: ''
+      type: object
+      required:
+      - name
+      - partition_key_name
+      title: TableCreate
+    TableInfo:
+      properties:
+        name:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,64}$
+          title: Name
+        partition_key_name:
+          type: string
+          maxLength: 64
+          minLength: 1
+          title: Partition Key Name
+        sort_key_name:
+          anyOf:
+          - type: string
+            maxLength: 64
+            minLength: 1
+          - type: 'null'
+          title: Sort Key Name
+        description:
+          type: string
+          maxLength: 256
+          title: Description
+          default: ''
+      type: object
+      required:
+      - name
+      - partition_key_name
+      title: TableInfo
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
